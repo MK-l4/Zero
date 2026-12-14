@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1330">
+<title>ZERO VPN</title>
+<style>
+  :root{
+    --bg1:#070d24; --bg2:#10285a; --red:#e63946; --red2:#b3202c;
+    --green:#2ecc71; --blue:#3aa0ff; --white:#fff; --gold:#ffd23f; --card:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    min-height:100vh;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--white);
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 72%) fixed;
+    overflow-x:hidden;
+  }
+
+  /* Северное сияние + звёзды */
+  .aurora{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;animation:float 14s ease-in-out infinite alternate}
+  .aurora i:nth-child(1){width:360px;height:360px;background:#e63946;top:-90px;left:-110px}
+  .aurora i:nth-child(2){width:420px;height:420px;background:#1f7bff;top:30%;right:-160px;animation-delay:-5s}
+  .aurora i:nth-child(3){width:340px;height:340px;background:#1fcf86;bottom:-120px;left:10%;animation-delay:-9s;opacity:.32}
+  @keyframes float{to{transform:translate(50px,70px) scale(1.15)}}
+  .stars{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.8;
+    background:
+      radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/90px 90px,
+      radial-gradient(circle,#cfe4ff 1px,transparent 1.5px) 40px 55px/130px 130px,
+      radial-gradient(circle,#fff 1.2px,transparent 1.8px) 75px 20px/170px 170px;
+    animation:twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.35}to{opacity:.9}}
+
+  #snow,#fx{position:fixed;inset:0;pointer-events:none}
+  #snow{z-index:1}
+  #fx{z-index:30}
+  .wrap{position:relative;z-index:2;max-width:480px;margin:0 auto;padding:0 16px 40px}
+
+  /* Контурные иконки */
+  .ic{
+    width:1.25em;height:1.25em;flex:none;vertical-align:-.2em;
+    fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .ic.ok{color:var(--green);stroke-width:2.4;animation:pop 2.6s ease-in-out infinite}
+  .ic.inf{width:1.5em;height:1.5em;color:var(--blue);animation:pulse 2s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--blue))}
+  @keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
+  /* Гирлянда */
+  .lights{position:relative;height:22px;margin:0 -16px}
+  .lights::before,.lights::after,.lights b{
+    content:"";position:absolute;inset:0;
+    background-repeat:repeat-x;background-size:48px 22px;
+  }
+  .lights::before{background-image:radial-gradient(circle,var(--red) 4.5px,transparent 5.5px);background-position:0 9px;animation:b1 1.8s infinite alternate;filter:drop-shadow(0 0 6px var(--red))}
+  .lights b{background-image:radial-gradient(circle,var(--gold) 4.5px,transparent 5.5px);background-position:16px 9px;animation:b1 1.8s -.6s infinite alternate;filter:drop-shadow(0 0 6px var(--gold))}
+  .lights::after{background-image:radial-gradient(circle,var(--green) 4.5px,transparent 5.5px);background-position:32px 9px;animation:b1 1.8s -1.2s infinite alternate;filter:drop-shadow(0 0 6px var(--green))}
+  @keyframes b1{from{opacity:.35}to{opacity:1}}
+
+  /* Шапка */
+  header{display:flex;align-items:center;gap:10px;padding:14px 0 6px}
+  header svg.hat{width:62px;height:62px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));animation:wob 3s ease-in-out infinite;transform-origin:30% 90%}
+  @keyframes wob{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+  header h1{
+    font-size:32px;letter-spacing:3px;font-weight:900;
+    background:linear-gradient(90deg,#fff,#9fd0ff,#fff,#ffd23f,#fff);background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 5s linear infinite;
+    filter:drop-shadow(0 0 12px rgba(58,160,255,.7)) drop-shadow(0 2px 0 var(--red2));
+  }
+  @keyframes shine{to{background-position:250% 0}}
+
+  /* Таймер */
+  .count{
+    display:grid;grid-template-columns:auto repeat(4,1fr);align-items:center;gap:8px;
+    margin-top:12px;padding:10px 12px;border-radius:18px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+    font-size:12px;text-align:center;
+  }
+  .count .lbl{font-size:12px;font-weight:700;text-align:left;line-height:1.2;color:#cfe4ff;display:flex;gap:6px;align-items:center}
+  .count div.u{font-size:11px;color:#a9c4ee}
+  .count strong{display:block;font-size:20px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+
+  /* Рамки */
+  .reveal{opacity:0}
+  .reveal.in{opacity:1;animation:rise .8s cubic-bezier(.2,.8,.2,1) backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(34px) scale(.96)}}
+  .card{
+    position:relative;overflow:visible;
+    background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:2px solid rgba(255,255,255,.2);
+    border-radius:28px;padding:24px 18px;margin-top:20px;text-align:center;
+    box-shadow:0 10px 34px rgba(0,0,0,.38);
+    cursor:pointer;transform-style:preserve-3d;
+    transition:transform .18s ease-out,border-color .3s;
+  }
+
+  /* Большая аватарка с бейджами поверх */
+  .hero{position:relative;width:100%;max-width:300px;margin:4px auto 0}
+  .ring{position:relative;aspect-ratio:1/1;border-radius:50%;padding:6px;isolation:isolate}
+  .ring::before{
+    content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;
+    background:conic-gradient(var(--red),var(--gold),var(--green),var(--blue),var(--red));
+    animation:spin 6s linear infinite;
+  }
+  .ring::after{
+    content:"";position:absolute;inset:-10px;border-radius:50%;z-index:-2;
+    background:conic-gradient(var(--red),var(--gold),var(--green),var(--blue),var(--red));
+    filter:blur(22px);opacity:.55;animation:spin 6s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .avatar{
+    position:relative;
+    width:100%;height:100%;border-radius:50%;overflow:hidden;
+    border:5px solid #0a1330;background:linear-gradient(135deg,var(--red),var(--green));
+    display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .avatar .z{font-size:110px;font-weight:900}
+  .badges{position:relative;z-index:3;display:flex;flex-direction:column;width:100%;max-width:300px;margin:-70px auto 0;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .badges .badge{
+    margin:0;width:100%;padding:17px 18px;border-radius:0;box-shadow:none;
+    font-size:18px;transform:none!important;
+  }
+  .badges .badge + .badge{border-top:2px solid rgba(255,255,255,.85)}
+  .badges .badge:hover{filter:brightness(1.15)}
+
+  .badge{
+    position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;padding:15px 18px;margin-top:12px;
+    border:none;border-radius:999px;cursor:pointer;
+    font-size:17px;font-weight:800;color:#fff;text-decoration:none;font-family:inherit;
+    background:linear-gradient(135deg,var(--red),var(--red2));
+    box-shadow:0 4px 0 #7d1520,0 8px 18px rgba(230,57,70,.5);
+    transition:transform .12s,box-shadow .12s;
+  }
+  .badge::after{
+    content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);
+    transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite;
+  }
+  @keyframes sweep{0%,55%{left:-70%}100%{left:130%}}
+  .badge:hover{transform:translateY(-2px)}
+  .badge:active{transform:translateY(3px);box-shadow:0 1px 0 #7d1520}
+  .badge.green{background:linear-gradient(135deg,#27ae60,#1b7f44);box-shadow:0 4px 0 #125a30,0 8px 18px rgba(46,204,113,.45)}
+  .badge.green:active{box-shadow:0 1px 0 #125a30}
+  .badge.blue{background:linear-gradient(135deg,#2f8bff,#1b5fc4);box-shadow:0 4px 0 #123f85,0 8px 18px rgba(58,160,255,.45)}
+  .badge.blue:active{box-shadow:0 1px 0 #123f85}
+  .badge.done{background:linear-gradient(135deg,#27ae60,#1b7f44);box-shadow:0 4px 0 #125a30,0 8px 18px rgba(46,204,113,.45)}
+  .badge .ic{color:#fff}
+
+  .outlined{
+    border:3px solid var(--blue);border-radius:20px;padding:18px 12px;
+    box-shadow:0 0 18px rgba(58,160,255,.6),inset 0 0 14px rgba(58,160,255,.22);
+    font-weight:800;animation:neon 2.8s ease-in-out infinite alternate;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  @keyframes neon{to{box-shadow:0 0 32px rgba(58,160,255,.95),inset 0 0 22px rgba(58,160,255,.38)}}
+  .devices{font-size:30px}
+  .note{margin-top:16px;font-size:18px;font-weight:600}
+  .list{margin-top:16px;display:grid;gap:10px}
+  .list div{
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;padding:13px;font-size:19px;font-weight:700;
+    transition:transform .15s,background .2s;
+  }
+  .list div:hover{transform:scale(1.03);background:rgba(255,255,255,.16)}
+  .title{font-size:22px}
+
+  /* Подвал */
+  footer{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  footer .badge{margin-top:0;font-size:16px;padding:15px 8px}
+
+  .deco{display:flex;justify-content:center;gap:16px;margin-top:20px;font-size:26px;color:rgba(255,255,255,.85)}
+  .deco .ic{animation:bob 2.4s ease-in-out infinite}
+  .deco .ic:nth-child(even){animation-delay:-1.2s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+
+  /* Свечение по клику */
+  .glow{animation:glow 1.3s ease-out}
+  @keyframes glow{
+    0%{box-shadow:0 0 0 rgba(255,210,63,0)}
+    25%{box-shadow:0 0 36px 8px rgba(255,210,63,.95),0 0 80px 18px rgba(255,255,255,.55);border-color:var(--gold)}
+    100%{box-shadow:0 0 0 rgba(255,210,63,0)}
+  }
+  .badge.glow{animation:glowb 1.3s ease-out}
+  @keyframes glowb{
+    0%{filter:brightness(1)}
+    25%{filter:brightness(1.35) drop-shadow(0 0 16px rgba(255,210,63,.95))}
+    100%{filter:brightness(1)}
+  }
+
+  /* Надпись */
+  #toast{
+    position:fixed;left:50%;top:20%;z-index:40;
+    transform:translate(-50%,-20px) scale(.9);
+    display:flex;align-items:center;gap:10px;
+    padding:15px 26px;border-radius:999px;
+    font-size:22px;font-weight:900;white-space:nowrap;color:#fff;
+    background:linear-gradient(135deg,var(--red),var(--red2));
+    border:2px solid var(--gold);
+    box-shadow:0 0 34px rgba(255,210,63,.85),0 10px 30px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;
+    transition:opacity .35s,transform .35s;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #toast .ic{width:1.3em;height:1.3em;color:#fff}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 2 7 9h3l-4 6h3l-4 6h16l-4-6h3l-4-6h3z"/><path d="M12 21v2"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8C9 8 7 6.500 7 5s2-2 3.500-1C12 5 12 8 12 8zM12 8c3 0 5-1.500 5-3s-2-2-3.500-1C12 5 12 8 12 8z"/></symbol>
+    <symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 10v4a1 1 0 0 0 1 1h3l8 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6M7 15l1.500 5h3L10 16.500"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21.500 3 2.500 10.500l6 2.200L10.500 20l3-4.500 5 3.500z"/><path d="m8.500 12.700 13-9.700"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="m7.500 12.500 3 3 6-7"/></symbol>
+    <symbol id="i-inf" viewBox="0 0 24 24"><path d="M12 12c-2-3-3.500-4-5.500-4a4 4 0 0 0 0 8c2 0 3.500-1 5.500-4zm0 0c2 3 3.500 4 5.500 4a4 4 0 0 0 0-8c-2 0-3.500 1-5.500 4z"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.300 7l17.400 10M3.300 17 20.700 7"/><path d="m9.500 3.500 2.500 2 2.500-2M9.500 20.500l2.500-2 2.500 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z"/></symbol>
+  </defs>
+</svg>
+
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="stars"></div>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="toast"><svg class="ic"><use href="#i-tree"/></svg>С Новым годом<svg class="ic"><use href="#i-tree"/></svg></div>
+
+<div class="wrap">
+  <div class="lights"><b></b></div>
+
+  <!-- Шапка -->
+  <header>
+    <svg class="hat" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M8 46 C10 20 26 6 46 10 C40 16 40 26 50 36 L56 46 Z" fill="#e63946"/>
+      <path d="M8 46 C10 20 26 6 46 10" fill="none" stroke="#ff7b86" stroke-width="2" opacity=".6"/>
+      <rect x="5" y="42" width="54" height="14" rx="7" fill="#fff"/>
+      <circle cx="48" cy="10" r="7" fill="#fff"/>
+    </svg>
+    <h1>ZERO VPN</h1>
+  </header>
+
+  <!-- Таймер до Нового года -->
+  <div class="count reveal" id="count">
+    <div class="lbl"><svg class="ic"><use href="#i-star"/></svg>До Нового года</div>
+    <div><strong id="cd">0</strong><div class="u">дн</div></div>
+    <div><strong id="ch">0</strong><div class="u">час</div></div>
+    <div><strong id="cm">0</strong><div class="u">мин</div></div>
+    <div><strong id="cs">0</strong><div class="u">сек</div></div>
+  </div>
+
+  <!-- Рамка 1 -->
+  <section class="card reveal">
+    <div class="hero">
+      <div class="ring">
+        <div class="avatar" id="av">
+          <img src="Zero.PNG" alt="Zero" onerror="this.outerHTML='<span class=&quot;z&quot;>Z</span>'">
+        </div>
+      </div>
+    </div>
+    <div class="badges">
+      <a class="badge" href="#sub"><svg class="ic"><use href="#i-gift"/></svg>Получить ссылку</a>
+      <a class="badge blue" href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener"><svg class="ic"><use href="#i-mega"/></svg>Канал</a>
+    </div>
+  </section>
+
+  <!-- Рамка 2 -->
+  <section class="card reveal">
+    <div class="outlined devices">Устройства <svg class="ic inf"><use href="#i-inf"/></svg></div>
+    <p class="note">Ограничение на устройства нет <svg class="ic ok"><use href="#i-check"/></svg></p>
+  </section>
+
+  <!-- Рамка 3 -->
+  <section class="card reveal" id="sub">
+    <div class="outlined title">Бесплатная подписка <svg class="ic ok"><use href="#i-check"/></svg></div>
+    <div class="list">
+      <div>Есть бс <svg class="ic ok"><use href="#i-check"/></svg></div>
+      <div>Есть чс <svg class="ic ok"><use href="#i-check"/></svg></div>
+      <div>Полностью бесплатный <svg class="ic ok"><use href="#i-check"/></svg></div>
+    </div>
+    <button class="badge green" id="copyBtn" type="button"><svg class="ic"><use href="#i-copy"/></svg>Скопировать ссылку</button>
+  </section>
+
+  <div class="deco">
+    <svg class="ic"><use href="#i-tree"/></svg>
+    <svg class="ic"><use href="#i-snow"/></svg>
+    <svg class="ic"><use href="#i-bell"/></svg>
+    <svg class="ic"><use href="#i-snow"/></svg>
+    <svg class="ic"><use href="#i-tree"/></svg>
+  </div>
+
+  <!-- Низ -->
+  <footer class="reveal">
+    <a class="badge blue" href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener"><svg class="ic"><use href="#i-plane"/></svg>Telegram</a>
+    <a class="badge" href="https://finance.ozon.ru/apps/sbp/ozonbankpay/dc57fb5a-fbef-479d-be3a-246fa3dcc6a4" target="_blank" rel="noopener"><svg class="ic"><use href="#i-heart"/></svg>Поддержать</a>
+  </footer>
+</div>
+
+<script>
+  /* ---------- Появление блоков ---------- */
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e, i) => {
+      if (e.isIntersecting){
+        e.target.style.animationDelay = (i * 0.08) + "s";
+        e.target.classList.add("in");
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold: .15});
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  /* ---------- Таймер до Нового года (по Москве) ---------- */
+  const target = new Date("2027-01-01T00:00:00+03:00").getTime();
+  const $ = id => document.getElementById(id);
+  function tickCount(){
+    let d = Math.max(0, target - Date.now());
+    const s = Math.floor(d/1000);
+    $("cd").textContent = Math.floor(s/86400);
+    $("ch").textContent = String(Math.floor(s%86400/3600)).padStart(2,"0");
+    $("cm").textContent = String(Math.floor(s%3600/60)).padStart(2,"0");
+    $("cs").textContent = String(s%60).padStart(2,"0");
+  }
+  tickCount(); setInterval(tickCount, 1000);
+
+  /* ---------- Свечение + надпись + конфетти ---------- */
+  const toast = $("toast");
+  let toastTimer;
+  function glowEl(el){
+    el.classList.remove("glow"); void el.offsetWidth; el.classList.add("glow");
+    setTimeout(() => el.classList.remove("glow"), 1400);
+  }
+  function showToast(){
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest(".badge, .outlined, .avatar, .list div, .card, .count");
+    if (!el) return;
+    glowEl(el);
+    const card = el.closest(".card");
+    if (card && card !== el) glowEl(card);
+    showToast();
+    burst(e.clientX, e.clientY);
+  });
+
+  /* ---------- Копирование ссылки ---------- */
+  const LINK = "https://pozor.bond/sub/zero";
+  const btn = $("copyBtn");
+  const idle = btn.innerHTML;
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(LINK);
+    } catch (err) {
+      const t = document.createElement("textarea");
+      t.value = LINK; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      t.remove();
+    }
+    btn.innerHTML = '<svg class="ic"><use href="#i-check"/></svg>Скопировано';
+    btn.classList.add("done");
+    setTimeout(() => { btn.innerHTML = idle; btn.classList.remove("done"); }, 2000);
+  });
+
+  /* ---------- 3D-наклон рамок на ПК ---------- */
+  document.querySelectorAll(".card").forEach(card => {
+    card.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - .5;
+      const py = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = `perspective(900px) rotateX(${-py*7}deg) rotateY(${px*9}deg)`;
+    });
+    card.addEventListener("pointerleave", () => card.style.transform = "");
+  });
+
+  /* ---------- Снегопад ---------- */
+  const c = $("snow"), x = c.getContext("2d");
+  let W, H, flakes = [];
+  function resize(){
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    for (const cv of [c, fxc]){ cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W+"px"; cv.style.height = H+"px"; }
+    x.setTransform(dpr,0,0,dpr,0,0); fx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const fxc = $("fx"), fx = fxc.getContext("2d");
+  addEventListener("resize", resize); resize();
+  for (let i = 0; i < 110; i++) flakes.push({
+    x: Math.random()*W, y: Math.random()*H,
+    r: Math.random()*3.2+.8, s: Math.random()*1.1+.35, d: Math.random()*Math.PI*2
+  });
+
+  /* ---------- Конфетти ---------- */
+  const COLORS = ["#e63946","#ffd23f","#2ecc71","#3aa0ff","#ffffff","#ff8fa3"];
+  let parts = [];
+  function burst(px, py){
+    for (let i = 0; i < 46; i++){
+      const a = Math.random()*Math.PI*2, v = Math.random()*7+3;
+      parts.push({
+        x: px, y: py, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 4,
+        w: Math.random()*7+4, h: Math.random()*4+3,
+        rot: Math.random()*6, vr: (Math.random()-.5)*.4,
+        col: COLORS[(Math.random()*COLORS.length)|0], life: 1
+      });
+    }
+  }
+
+  (function loop(){
+    x.clearRect(0,0,W,H);
+    x.fillStyle = "rgba(255,255,255,.88)";
+    for (const f of flakes){
+      f.y += f.s; f.d += .012; f.x += Math.sin(f.d)*.55;
+      if (f.y > H+5){ f.y = -5; f.x = Math.random()*W; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI*2); x.fill();
+    }
+    fx.clearRect(0,0,W,H);
+    parts = parts.filter(p => p.life > 0);
+    for (const p of parts){
+      p.vy += .22; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= .012;
+      fx.save();
+      fx.globalAlpha = Math.max(p.life, 0);
+      fx.translate(p.x, p.y); fx.rotate(p.rot);
+      fx.fillStyle = p.col; fx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      fx.restore();
+    }
+    requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>
