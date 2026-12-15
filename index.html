@@ -68,7 +68,7 @@ svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;
 /* 2: avatar + text */
 .main{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
 .ava{
-  width:136px;height:136px;border-radius:50%;padding:3px;
+  width:min(220px,62vw);height:min(220px,62vw);border-radius:50%;padding:3px;
   background:linear-gradient(145deg,rgba(255,255,255,.35),rgba(255,255,255,.04));
   position:relative;
 }
@@ -109,6 +109,40 @@ svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;
 .copy.glow{border-style:solid;border-color:var(--blue);box-shadow:0 0 22px rgba(47,123,255,.6)}
 
 /* timer */
+/* gate */
+body.locked{overflow:hidden}
+body.locked .wrap{display:none}
+#gate{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:20px}
+body.locked #gate{display:flex}
+.gcard{width:100%;max-width:380px;background:var(--glass);border:1px solid var(--line);border-radius:26px;padding:26px 20px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-align:center;display:flex;flex-direction:column;gap:16px;
+  opacity:0;transform:translateY(14px);animation:rise .6s cubic-bezier(.2,.7,.2,1) forwards;transition:border-color .35s,box-shadow .35s}
+.gcard.good{border-color:var(--blue);box-shadow:0 0 0 1px rgba(47,123,255,.5),0 0 30px rgba(47,123,255,.6)}
+.gico{width:54px;height:54px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;color:var(--blue-soft);
+  background:rgba(47,123,255,.12);box-shadow:0 0 22px rgba(47,123,255,.35)}
+.gico svg.i{width:26px;height:26px}
+.gcard h2{font-weight:800;font-size:21px;line-height:1.25}
+.gcard p{color:var(--muted);font-size:14px;line-height:1.5}
+.gbox{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:16px;background:rgba(0,0,0,.5);border:1px solid var(--line);
+  cursor:pointer;transition:.3s;text-align:left;font-weight:700;font-size:16px;color:#fff}
+.gbox:active{transform:scale(.985)}
+.chk{width:28px;height:28px;border-radius:8px;border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;flex:none;transition:.3s;color:#fff}
+.chk svg.i{width:18px;height:18px;opacity:0;stroke-width:2.6}
+.chk.load{border-radius:50%;border-color:var(--blue) transparent var(--blue) transparent;animation:spin .8s linear infinite}
+.chk.ok{background:var(--blue);border-color:var(--blue);box-shadow:0 0 14px var(--blue)}
+.chk.ok svg.i{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+#step2{display:none;flex-direction:column;gap:14px}
+#step2.show{display:flex}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.opt{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#dfe7ff;cursor:pointer;transition:.25s}
+.opt svg.i{width:50%;height:50%;stroke-width:1.5}
+.opt:active{transform:scale(.94)}
+.opt.good{border-color:var(--blue);background:rgba(47,123,255,.15);box-shadow:0 0 20px rgba(47,123,255,.7);color:#fff}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#gmsg{min-height:18px;font-size:13px;color:#ff7b7b}
+
 .timer{text-align:center;padding:18px 16px}
 .timer .t{font-family:'Good Vibes Pro','Montserrat',sans-serif;font-size:16px;font-weight:800;margin-bottom:12px;display:flex;gap:9px;align-items:center;justify-content:center}
 .timer .t .i{color:var(--blue-soft)}
@@ -118,7 +152,7 @@ svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;
 .cell small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 </style>
 </head>
-<body>
+<body class="locked">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -139,11 +173,31 @@ svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></symbol>
     <symbol id="i-done" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="m9.5 4.2 2.5 2 2.5-2M9.5 19.8l2.5-2 2.5 2M3.6 10.6l3.1-.5-.9-3.1M20.4 13.4l-3.1.5.9 3.1M3.6 13.4l3.1.5-.9 3.1M20.4 10.6l-3.1-.5.9-3.1"/></symbol>
     <symbol id="i-tree" viewBox="0 0 24 24"><path d="m12 3 4.5 6H14l4 5.5h-3.5L19 20H5l4.5-5.5H6l4-5.5H7.5z"/><path d="M12 20v2"/></symbol>
   </defs>
 </svg>
 
 <canvas id="snow"></canvas>
+
+<section id="gate">
+  <div class="gcard" id="gcard">
+    <div class="gico"><svg class="i"><use href="#i-shield"/></svg></div>
+    <h2>Подтвердите, что вы не робот</h2>
+    <p id="gtext">Пройдите быструю проверку, чтобы войти на сайт</p>
+
+    <div class="gbox" id="gbox" role="button" tabindex="0">
+      <div class="chk" id="chk"><svg class="i"><use href="#i-done"/></svg></div>
+      <span id="glabel">Я не робот</span>
+    </div>
+
+    <div id="step2">
+      <p id="gtask">Нажмите на снежинку</p>
+      <div class="opts" id="opts"></div>
+      <div id="gmsg"></div>
+    </div>
+  </div>
+</section>
 
 <main class="wrap">
 
@@ -231,6 +285,58 @@ svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;
 </main>
 
 <script>
+/* human check */
+(function(){
+  const body=document.body;
+  try{ if(sessionStorage.getItem('zero_ok')==='1'){ body.classList.remove('locked'); return; } }catch(_){}
+  const gbox=document.getElementById('gbox'),chk=document.getElementById('chk'),
+        glabel=document.getElementById('glabel'),step2=document.getElementById('step2'),
+        opts=document.getElementById('opts'),gmsg=document.getElementById('gmsg'),
+        gcard=document.getElementById('gcard'),gtext=document.getElementById('gtext');
+  const icons=['i-snow','i-tree','i-clock','i-wifi','i-heart','i-phone','i-shield'];
+  let busy=false,started=false;
+
+  function render(){
+    gmsg.textContent='';
+    const wrong=icons.filter(n=>n!=='i-snow').sort(()=>Math.random()-.5).slice(0,3);
+    const list=['i-snow',...wrong].sort(()=>Math.random()-.5);
+    opts.innerHTML='';
+    list.forEach(n=>{
+      const b=document.createElement('div');
+      b.className='opt';b.setAttribute('role','button');
+      b.innerHTML='<svg class="i"><use href="#'+n+'"/></svg>';
+      b.addEventListener('click',e=>{
+        if(busy||!e.isTrusted)return;
+        if(n==='i-snow'){
+          busy=true;b.classList.add('good');gcard.classList.add('good');
+          setTimeout(()=>{
+            try{sessionStorage.setItem('zero_ok','1')}catch(_){}
+            body.classList.remove('locked');
+          },700);
+        }else{
+          opts.classList.remove('shake');void opts.offsetWidth;opts.classList.add('shake');
+          gmsg.textContent='Не то, попробуйте ещё раз';
+          setTimeout(render,450);
+        }
+      });
+      opts.appendChild(b);
+    });
+  }
+
+  function start(e){
+    if(started||!e.isTrusted)return;
+    started=true;
+    chk.classList.add('load');glabel.textContent='Проверяем…';
+    setTimeout(()=>{
+      chk.classList.remove('load');chk.classList.add('ok');glabel.textContent='Почти готово';
+      gtext.textContent='Ещё одна короткая проверка';
+      render();step2.classList.add('show');
+    },1200);
+  }
+  gbox.addEventListener('click',start);
+  gbox.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start(e)}});
+})();
+
 /* glow on press (everything except avatar) */
 function flash(el){
   el.classList.add('glow');
