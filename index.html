@@ -141,6 +141,12 @@ body.locked #gate{display:flex}
 .opt.good{border-color:var(--blue);background:rgba(47,123,255,.15);box-shadow:0 0 20px rgba(47,123,255,.7);color:#fff}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.opts.txt{grid-template-columns:1fr 1fr}
+.opts.txt .opt{aspect-ratio:auto;padding:15px 10px;font-weight:700;font-size:15px;line-height:1.25;color:#fff}
+.opt.bad{border-color:#ff5d5d;background:rgba(255,80,80,.12);box-shadow:0 0 20px rgba(255,80,80,.6)}
+#lock{display:none;flex-direction:column;gap:6px;align-items:center}
+#lock.show{display:flex}
+#ltime{font-weight:900;font-size:42px;letter-spacing:.04em;color:var(--blue-soft);text-shadow:0 0 22px rgba(47,123,255,.6);font-variant-numeric:tabular-nums}
 #gmsg{min-height:18px;font-size:13px;color:#ff7b7b}
 
 .timer{text-align:center;padding:18px 16px}
@@ -183,12 +189,17 @@ body.locked #gate{display:flex}
 <section id="gate">
   <div class="gcard" id="gcard">
     <div class="gico"><svg class="i"><use href="#i-shield"/></svg></div>
-    <h2>Подтвердите, что вы не робот</h2>
+    <h2 id="gh">Подтвердите, что вы не робот</h2>
     <p id="gtext">Пройдите быструю проверку, чтобы войти на сайт</p>
 
     <div class="gbox" id="gbox" role="button" tabindex="0">
       <div class="chk" id="chk"><svg class="i"><use href="#i-done"/></svg></div>
       <span id="glabel">Я не робот</span>
+    </div>
+
+    <div id="lock">
+      <div id="ltime">10:00</div>
+      <p>Попробовать снова можно, когда таймер дойдёт до нуля</p>
     </div>
 
     <div id="step2">
@@ -289,42 +300,111 @@ body.locked #gate{display:flex}
 (function(){
   const body=document.body;
   try{ if(sessionStorage.getItem('zero_ok')==='1'){ body.classList.remove('locked'); return; } }catch(_){}
-  const gbox=document.getElementById('gbox'),chk=document.getElementById('chk'),
-        glabel=document.getElementById('glabel'),step2=document.getElementById('step2'),
-        opts=document.getElementById('opts'),gmsg=document.getElementById('gmsg'),
-        gcard=document.getElementById('gcard'),gtext=document.getElementById('gtext');
-  const icons=['i-snow','i-tree','i-clock','i-wifi','i-heart','i-phone','i-shield'];
-  let busy=false,started=false;
+
+  const LOCK_MS=10*60*1000;
+  let memLock=0;
+  const getLock=()=>{ let v=0; try{v=+localStorage.getItem('zero_lock')||0}catch(_){} return Math.max(v,memLock); };
+  const setLock=t=>{ memLock=t; try{localStorage.setItem('zero_lock',String(t))}catch(_){} };
+  const clearLock=()=>{ memLock=0; try{localStorage.removeItem('zero_lock')}catch(_){} };
+
+  const $=id=>document.getElementById(id);
+  const gbox=$('gbox'),chk=$('chk'),glabel=$('glabel'),step2=$('step2'),opts=$('opts'),
+        gcard=$('gcard'),gtext=$('gtext'),gh=$('gh'),gtask=$('gtask'),
+        lock=$('lock'),ltime=$('ltime');
+  const H0=gh.textContent,T0=gtext.textContent;
+  let busy=false,started=false,timer=null;
+
+  const ICON={'i-snow':'снежинку','i-tree':'ёлку','i-clock':'часы','i-heart':'сердце','i-wifi':'значок WiFi','i-phone':'телефон','i-shield':'щит'};
+  const RIDDLES=[
+    ['Зимой и летом одним цветом. Что это?','Ёлка',['Снеговик','Сугроб','Варежка']],
+    ['Не лает, не кусает, а в дом не пускает. Что это?','Замок',['Забор','Окно','Коврик']],
+    ['Кто приходит на Новый год с мешком подарков?','Дед Мороз',['Баба Яга','Кощей','Карлсон']],
+    ['Белый, холодный, зимой падает с неба. Что это?','Снег',['Дождь','Песок','Листья']],
+    ['В каком месяце 28 дней?','Во всех',['Только в феврале','В январе','Ни в каком']],
+    ['Сколько ушей у трёх мышей?','Шесть',['Три','Девять','Двенадцать']],
+    ['Что можно увидеть с закрытыми глазами?','Сон',['Свет','Стену','Дорогу']]
+  ];
+  const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+
+  function makeTask(){
+    const t=['icon','math','riddle'][rnd(0,2)];
+    if(t==='icon'){
+      const keys=Object.keys(ICON),target=keys[rnd(0,keys.length-1)];
+      const others=shuffle(keys.filter(k=>k!==target)).slice(0,3);
+      return {type:t,q:'Нажмите на '+ICON[target],opts:shuffle([target,...others]).map(k=>({icon:k,ok:k===target}))};
+    }
+    if(t==='math'){
+      const op=['+','−','×'][rnd(0,2)];let a,b,r;
+      if(op==='+'){a=rnd(6,49);b=rnd(6,49);r=a+b}
+      else if(op==='−'){a=rnd(20,60);b=rnd(5,19);r=a-b}
+      else{a=rnd(3,9);b=rnd(3,9);r=a*b}
+      const set=new Set([r]);
+      while(set.size<4){const d=rnd(1,6)*(Math.random()<.5?-1:1);const v=r+d;if(v>=0)set.add(v)}
+      return {type:t,q:'Сколько будет '+a+' '+op+' '+b+'?',opts:shuffle([...set]).map(v=>({label:String(v),ok:v===r}))};
+    }
+    const r=RIDDLES[rnd(0,RIDDLES.length-1)];
+    return {type:t,q:r[0],opts:shuffle([r[1],...r[2]]).map(v=>({label:v,ok:v===r[1]}))};
+  }
 
   function render(){
-    gmsg.textContent='';
-    const wrong=icons.filter(n=>n!=='i-snow').sort(()=>Math.random()-.5).slice(0,3);
-    const list=['i-snow',...wrong].sort(()=>Math.random()-.5);
+    const task=makeTask();
+    gtask.textContent=task.q;
+    opts.className='opts'+(task.type==='icon'?'':' txt');
     opts.innerHTML='';
-    list.forEach(n=>{
+    task.opts.forEach(o=>{
       const b=document.createElement('div');
       b.className='opt';b.setAttribute('role','button');
-      b.innerHTML='<svg class="i"><use href="#'+n+'"/></svg>';
+      if(o.icon)b.innerHTML='<svg class="i"><use href="#'+o.icon+'"/></svg>';else b.textContent=o.label;
       b.addEventListener('click',e=>{
         if(busy||!e.isTrusted)return;
-        if(n==='i-snow'){
-          busy=true;b.classList.add('good');gcard.classList.add('good');
+        busy=true;
+        if(o.ok){
+          b.classList.add('good');gcard.classList.add('good');
           setTimeout(()=>{
             try{sessionStorage.setItem('zero_ok','1')}catch(_){}
             body.classList.remove('locked');
           },700);
         }else{
-          opts.classList.remove('shake');void opts.offsetWidth;opts.classList.add('shake');
-          gmsg.textContent='Не то, попробуйте ещё раз';
-          setTimeout(render,450);
+          b.classList.add('bad');
+          opts.classList.add('shake');
+          setLock(Date.now()+LOCK_MS);
+          setTimeout(showLock,800);
         }
       });
       opts.appendChild(b);
     });
   }
 
+  const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+  function showLock(){
+    busy=true;
+    gbox.style.display='none';step2.classList.remove('show');
+    gcard.classList.remove('good');
+    gh.textContent='Неверный ответ';
+    gtext.textContent='Доступ закрыт на 10 минут';
+    lock.classList.add('show');
+    clearInterval(timer);
+    const upd=()=>{
+      const left=getLock()-Date.now();
+      if(left<=0){clearInterval(timer);clearLock();reset();return}
+      ltime.textContent=fmt(left);
+    };
+    upd();timer=setInterval(upd,500);
+  }
+
+  function reset(){
+    lock.classList.remove('show');
+    gbox.style.display='';
+    chk.className='chk';glabel.textContent='Я не робот';
+    gh.textContent=H0;gtext.textContent=T0;
+    step2.classList.remove('show');
+    busy=false;started=false;
+  }
+
   function start(e){
-    if(started||!e.isTrusted)return;
+    if(started||busy||!e.isTrusted)return;
     started=true;
     chk.classList.add('load');glabel.textContent='Проверяем…';
     setTimeout(()=>{
@@ -335,6 +415,8 @@ body.locked #gate{display:flex}
   }
   gbox.addEventListener('click',start);
   gbox.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start(e)}});
+
+  if(getLock()>Date.now())showLock();
 })();
 
 /* glow on press (everything except avatar) */
